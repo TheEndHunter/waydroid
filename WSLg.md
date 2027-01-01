@@ -15,6 +15,9 @@ the installed Waydroid package.
   per-user PulseAudio socket is missing. No VirGL socket is shared.
 - App and intent cold starts on WSLg use background boot. The user-unlock
   callback launches the requested task. Explicit full UI launches still work.
+- The notification bridge uses explicit D-Bus argument types on all desktops.
+  It can post and close notifications even when the desktop service returns
+  invalid introspection XML. A working notification service is still required.
 
 ## Test an installed build
 
@@ -46,4 +49,5 @@ the display. Save work before stopping a session to switch to nested Weston.
 These changes do not provide hardware EGL import for memfd buffers.
 
 Run the isolated host regression suite with
-`python3 -B -m unittest discover -s tests -v`.
+`/usr/bin/python3 -B -m unittest discover -s tests -v`. Install
+`python3-dbus` to include the D-Bus wire format checks.

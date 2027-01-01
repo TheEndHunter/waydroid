@@ -31,8 +31,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Check WSLg session and graphics selection
-        run: python3 -B -m unittest discover -s tests -v
+      - name: Check WSLg sessions, graphics and D-Bus notification messages
+        run: |
+          if ! /usr/bin/python3 -c 'import dbus.lowlevel'; then
+            sudo apt-get update
+            sudo apt-get install -y python3-dbus
+          fi
+          /usr/bin/python3 -B -m unittest discover -s tests -v
       - name: Install dependencies
         run: pip install ruff
       - name: Run linter
