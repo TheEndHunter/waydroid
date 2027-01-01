@@ -7,6 +7,7 @@ import sys
 import tools.config
 import tools.helpers.ipc
 from tools import services
+from tools.helpers import wslg
 import dbus
 import dbus.service
 import dbus.exceptions
@@ -53,6 +54,13 @@ def start(args, unlocked_cb=None, background=True):
     if wayland_display == "None" or not wayland_display:
         logging.warning('WAYLAND_DISPLAY is not set, defaulting to "wayland-0"')
         wayland_display = session["wayland_display"] = "wayland-0"
+
+    on_wslg = wslg.prepare_display(session)
+    wayland_display = session["wayland_display"]
+    if on_wslg and args.action == "app" and args.subaction in ("launch", "intent"):
+        # The unlocked callback still launches the requested task. Suppress
+        # the full desktop and boot animation until that callback runs.
+        background = True
 
     if os.path.isabs(wayland_display):
         wayland_socket_path = wayland_display

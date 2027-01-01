@@ -26,7 +26,8 @@ def start(args, session):
         # Ignore app_icon and use desktop-entry to show the app icon.
         # app_icon = f"file://{waydroid_data}/icons/{package_name}.png"
         app_icon = ""
-        actions_flat = [s for action in actions for s in (action.id, action.label)]
+        actions_flat = dbus.Array([s or "" for action in actions
+                                   for s in (action.id, action.label)], signature="s")
         hints = {
             "desktop-entry": f"waydroid.{package_name}",
             "resident": dbus.types.Boolean(resident),
@@ -47,14 +48,16 @@ def start(args, session):
                 dbus.types.Array(image_data.data, signature = "y")
             ])
         try:
-            return dbus_proxy.Notify(app_name, replaces_id, app_icon, summary, body, actions_flat, hints, expire_timeout)
-        except dbus.DBusException as e:
+            return dbus_proxy.Notify(app_name or "", dbus.UInt32(replaces_id & 0xffffffff),
+                                     app_icon, summary or "", body or "", actions_flat,
+                                     dbus.Dictionary(hints, signature="sv"), dbus.Int32(expire_timeout))
+        except (dbus.DBusException, TypeError, ValueError, OverflowError) as e:
             logging.warning(f"Failed to post notification: {e}")
             return INotifications.ID_NONE
 
     def closeNotification(notification_id):
         try:
-            dbus_proxy.CloseNotification(notification_id)
+            dbus_proxy.CloseNotification(dbus.UInt32(notification_id & 0xffffffff))
         except dbus.DBusException as e:
             logging.warning(f"Failed to close notification: {e}")
 
@@ -71,8 +74,13 @@ def start(args, session):
             INotifications.add_service(args, registerListener, notify, closeNotification)
 
     try:
-        dbus_proxy = dbus.Interface(dbus.SessionBus().get_object("org.freedesktop.Notifications", "/org/freedesktop/Notifications"),
-                                    "org.freedesktop.Notifications")
+        # Some desktop bridges return malformed introspection XML. Use the
+        # standard notification types explicitly, including empty action arrays
+        # and the mixed a{sv} hints dictionary.
+        interface = "org.freedesktop.Notifications"
+        proxy = dbus.SessionBus().get_object(interface, "/org/freedesktop/Notifications",
+                                             introspect=False)
+        dbus_proxy = dbus.Interface(proxy, interface)
     except dbus.DBusException as e:
         logging.info("Skipping notification manager service because we could not connect to the notifications server: %s", str(e))
         return

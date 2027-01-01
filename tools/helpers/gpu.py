@@ -2,6 +2,7 @@ import glob
 import os
 from contextlib import suppress
 import tools.helpers.props
+from tools.helpers import wslg
 
 unsupported = ["nvidia"]
 
@@ -30,7 +31,12 @@ def getDriNode(args):
 
     for node in sorted(glob.glob("/dev/dri/renderD*")):
         renderDev = os.path.basename(node)
-        if getKernelDriver(args, renderDev) not in unsupported:
+        driver = getKernelDriver(args, renderDev)
+        # WSL can expose a memory-only VGEM node alongside DXG. Let
+        # make_base_props use its existing software path if no GPU remains.
+        if os.path.exists("/dev/dxg") and wslg.is_vgem(renderDev, driver):
+            continue
+        if driver not in unsupported:
             return node, getCardFromRender(args, renderDev)
     return "", ""
 

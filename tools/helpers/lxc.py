@@ -13,6 +13,7 @@ import platform
 import gbinder
 import tools.config
 import tools.helpers.run
+from tools.helpers import wslg
 from contextlib import suppress
 from pathlib import Path
 
@@ -207,7 +208,7 @@ def generate_session_lxc_config(args, session):
         raise OSError("Failed to bind Wayland socket")
 
     # Make sure PULSE_RUNTIME_DIR exists
-    pulse_host_socket = os.path.join(session["pulse_runtime_path"], "native")
+    pulse_host_socket = wslg.pulse_socket(session, wayland_host_socket)
     pulse_container_socket = os.path.join(tools.config.defaults["container_pulse_runtime_path"], "native")
     make_entry(pulse_host_socket, pulse_container_socket[1:])
 
